@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blog | Local Starter Site</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-container">
+        <div class="logo-section">
+          <h1 class="site-logo"><a href="index.html">The Lemon</a></h1>
+        </div>
+        <nav class="main-nav" aria-label="Main navigation">
+          <a class="nav-link" href="index.html">Home</a>
+          <a class="nav-link" href="about.html">About Me</a>
+          <a class="nav-link active" href="blog.html" aria-current="page">Blog</a>
+          <a class="nav-link" href="reviews.html">Reviews</a>
+          <a class="nav-link" href="contact.html">Contact</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="blog-container editorial-page">
+      <button
+        id="blogAdminToggle"
+        type="button"
+        class="admin-lock-btn"
+        aria-label="Unlock admin controls"
+        title="Unlock admin controls"
+      >
+        <img
+          src="assets/photo_library/icons/lemon_lock_pick_icon.ico"
+          alt=""
+          class="admin-lock-icon"
+          aria-hidden="true"
+        />
+      </button>
+      <h1>Blog</h1>
+      <p class="page-lead">
+        Notes, experiments, and thoughts from ongoing projects.
+      </p>
+      <section class="page-meta" aria-label="Blog highlights">
+        <p><strong>Format:</strong> Short reads and project updates</p>
+        <p><strong>Focus:</strong> Creativity, process, and execution</p>
+      </section>
+      <section class="recent-posts editorial-panel" id="blogRecentPosts">
+        <article class="post">
+          <h2>Latest Post Title</h2>
+          <p class="excerpt">This is an excerpt for the most recent blog post. It briefly describes what the post is about...</p>
+          <a href="#" class="read-more">Read more →</a>
+        </article>
+
+        <article class="post">
+          <h2>Second Most Recent Post</h2>
+          <p class="excerpt">Excerpt for the second most recent post goes here. A quick summary to entice readers to click through.</p>
+          <a href="#" class="read-more">Read more →</a>
+        </article>
+      </section>
+
+      <section class="photo-grid" id="photoGrid">
+        <!-- images populated by script -->
+      </section>
+
+      <section class="older-posts">
+        <h2>Older Posts</h2>
+        <ul id="olderPostList">
+          <li><a href="#">Post title from earlier</a></li>
+          <li><a href="#">Another older post</a></li>
+          <li><a href="#">Yet another old post</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      const BLOG_KEY = 'local-site-blog-posts';
+      const ADMIN_HASH_KEY = 'local-site-admin-hash';
+      const ADMIN_SESSION_KEY = 'local-site-admin-unlocked';
+      const recentPostsEl = document.getElementById('blogRecentPosts');
+      const olderPostsEl = document.getElementById('olderPostList');
+      const adminToggleBtn = document.getElementById('blogAdminToggle');
+
+      async function hashText(text) {
+        const bytes = new TextEncoder().encode(text);
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      function isAdminUnlocked() {
+        return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+      }
+
+      function updateAdminButtonLabel() {
+        const unlocked = isAdminUnlocked();
+        adminToggleBtn.classList.toggle('is-unlocked', unlocked);
+        adminToggleBtn.setAttribute('aria-label', unlocked ? 'Lock admin controls' : 'Unlock admin controls');
+        adminToggleBtn.setAttribute('title', unlocked ? 'Lock admin controls' : 'Unlock admin controls');
+      }
+
+      async function handleAdminToggle() {
+        if (isAdminUnlocked()) {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, 'false');
+          updateAdminButtonLabel();
+          renderBlogPosts();
+          return;
+        }
+
+        const hash = localStorage.getItem(ADMIN_HASH_KEY);
+        if (!hash) {
+          alert('Set admin passcode first on template.html');
+          return;
+        }
+        const entered = prompt('Enter admin passcode');
+        if (!entered) return;
+        const enteredHash = await hashText(entered);
+        if (enteredHash === hash) {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+          updateAdminButtonLabel();
+          renderBlogPosts();
+        } else {
+          alert('Incorrect passcode');
+        }
+      }
+
+      function snippet(post) {
+        if (post.summary && post.summary.trim()) return post.summary.trim();
+        if (!post.body) return '';
+        return post.body.length > 170 ? `${post.body.slice(0, 170)}...` : post.body;
+      }
+
+      function readBlogPosts() {
+        try {
+          const raw = localStorage.getItem(BLOG_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function renderBlogPosts() {
+        const posts = readBlogPosts();
+        if (!posts.length) return;
+
+        recentPostsEl.innerHTML = '';
+        posts.slice(0, 2).forEach(post => {
+          const article = document.createElement('article');
+          article.className = 'post';
+
+          if (post.coverImage) {
+            const img = document.createElement('img');
+            img.className = 'post-thumb';
+            img.src = post.coverImage;
+            img.alt = post.title;
+            article.appendChild(img);
+          }
+
+          const h2 = document.createElement('h2');
+          h2.textContent = post.title;
+          article.appendChild(h2);
+
+          const excerpt = document.createElement('p');
+          excerpt.className = 'excerpt';
+          excerpt.textContent = snippet(post);
+          article.appendChild(excerpt);
+
+          if (isAdminUnlocked()) {
+            const actions = document.createElement('div');
+            actions.className = 'post-admin-actions';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'post-admin-btn';
+            editBtn.textContent = 'Edit';
+            editBtn.addEventListener('click', () => {
+              window.location.href = `template.html?type=blog&edit=${post.id}`;
+            });
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'post-admin-btn danger';
+            deleteBtn.textContent = 'Delete';
+            deleteBtn.addEventListener('click', () => {
+              if (!confirm(`Delete "${post.title}"?`)) return;
+              const updated = readBlogPosts().filter(item => String(item.id) !== String(post.id));
+              localStorage.setItem(BLOG_KEY, JSON.stringify(updated));
+              renderBlogPosts();
+            });
+
+            actions.appendChild(editBtn);
+            actions.appendChild(deleteBtn);
+            article.appendChild(actions);
+          }
+
+          recentPostsEl.appendChild(article);
+        });
+
+        if (posts.length > 2) {
+          olderPostsEl.innerHTML = '';
+          posts.slice(2).forEach(post => {
+            const li = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = '#';
+            link.textContent = post.title;
+            li.appendChild(link);
+            olderPostsEl.appendChild(li);
+          });
+        }
+      }
+
+      adminToggleBtn.addEventListener('click', handleAdminToggle);
+      updateAdminButtonLabel();
+      renderBlogPosts();
+
+      // rotate photos every 60 seconds
+      let photos = [];
+      let startIndex = 0;
+      const grid = document.getElementById('photoGrid');
+
+      function renderGrid() {
+        grid.innerHTML = '';
+        if (photos.length === 0) return;
+        // show six images starting from startIndex
+        for (let i = 0; i < 6; i++) {
+          const idx = (startIndex + i) % photos.length;
+          const link = document.createElement('a');
+          link.href = 'portfolio.html';
+          const img = document.createElement('img');
+          img.src = 'assets/photo_library/' + photos[idx];
+          img.alt = `Photo ${idx + 1}`;
+          link.appendChild(img);
+          grid.appendChild(link);
+        }
+      }
+
+      function rotate() {
+        startIndex = (startIndex + 6) % photos.length;
+        renderGrid();
+      }
+
+      fetch('/api/photos')
+        .then(r => r.json())
+        .then(list => {
+          photos = list;
+          renderGrid();
+          setInterval(rotate, 60000); // 60s
+        })
+        .catch(console.error);
+    </script>
+  </body>
+</html>

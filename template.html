@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Writing Template | Local Starter Site</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-container">
+        <div class="logo-section">
+          <h1 class="site-logo"><a href="index.html">The Lemon</a></h1>
+        </div>
+        <nav class="main-nav" aria-label="Main navigation">
+          <a class="nav-link" href="index.html">Home</a>
+          <a class="nav-link" href="about.html">About Me</a>
+          <a class="nav-link" href="blog.html">Blog</a>
+          <a class="nav-link" href="reviews.html">Reviews</a>
+          <a class="nav-link" href="contact.html">Contact</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container template-container editorial-page">
+      <h1>Post Template</h1>
+      <p class="page-lead">
+        Use this page as a writing template for both blog posts and reviews.
+      </p>
+
+      <section class="template-layout">
+        <article class="template-panel">
+          <h2>Content</h2>
+          <form class="template-form" id="templateForm" action="#" method="post">
+            <label for="post-type">Type</label>
+            <select id="post-type" name="post-type">
+              <option>Blog</option>
+              <option>Review</option>
+            </select>
+
+            <label for="post-title">Title</label>
+            <input
+              id="post-title"
+              name="post-title"
+              type="text"
+              placeholder="Write your title here"
+            />
+
+            <label for="cover-image">Photo URL</label>
+            <input
+              id="cover-image"
+              name="cover-image"
+              type="url"
+              placeholder="https://example.com/your-photo.jpg"
+            />
+
+            <label for="post-body">Main Content</label>
+            <textarea
+              id="post-body"
+              name="post-body"
+              rows="16"
+              placeholder="Write your post body here..."
+            ></textarea>
+
+            <label for="summary">Optional Summary</label>
+            <textarea
+              id="summary"
+              name="summary"
+              rows="4"
+              placeholder="One short paragraph people can scan quickly."
+            ></textarea>
+
+            <div class="template-actions">
+              <button type="submit">Save and Publish</button>
+              <p class="template-status" id="templateStatus" aria-live="polite"></p>
+            </div>
+          </form>
+        </article>
+
+        <aside class="template-panel template-side">
+          <h2>Helpful Structure</h2>
+          <ul class="template-list">
+            <li><strong>Hook:</strong> One sentence that tells readers why this matters.</li>
+            <li><strong>Context:</strong> What you tested, used, or learned.</li>
+            <li><strong>Main points:</strong> 3 to 5 clear takeaways.</li>
+            <li><strong>Recommendation:</strong> Who this is for (or not for).</li>
+          </ul>
+
+          <div class="template-photo-placeholder" aria-hidden="true">
+            <span>Photo Area</span>
+          </div>
+
+          <p class="template-note">
+            Idea: Duplicate this page into `blog-post-1.html` or `review-1.html`
+            and replace placeholders with final content.
+          </p>
+
+          <section class="template-admin" aria-label="Admin access">
+            <h3>Admin Access</h3>
+            <p class="template-note">
+              Set a passcode once, then unlock admin mode for this browser
+              session to enable edit/delete controls on Blog and Reviews.
+            </p>
+            <label for="admin-passcode">Passcode</label>
+            <input
+              id="admin-passcode"
+              type="password"
+              placeholder="Enter admin passcode"
+            />
+            <div class="template-admin-actions">
+              <button id="savePasscodeBtn" type="button">Save/Update Passcode</button>
+              <button id="unlockAdminBtn" type="button">Unlock Admin</button>
+              <button id="lockAdminBtn" type="button">Lock</button>
+            </div>
+            <p class="template-status" id="adminStatus" aria-live="polite"></p>
+          </section>
+        </aside>
+      </section>
+    </main>
+
+    <script>
+      const BLOG_KEY = 'local-site-blog-posts';
+      const REVIEW_KEY = 'local-site-review-posts';
+      const ADMIN_HASH_KEY = 'local-site-admin-hash';
+      const ADMIN_SESSION_KEY = 'local-site-admin-unlocked';
+
+      const form = document.getElementById('templateForm');
+      const statusEl = document.getElementById('templateStatus');
+      const adminStatusEl = document.getElementById('adminStatus');
+      const adminPasscodeEl = document.getElementById('admin-passcode');
+      const savePasscodeBtn = document.getElementById('savePasscodeBtn');
+      const unlockAdminBtn = document.getElementById('unlockAdminBtn');
+      const lockAdminBtn = document.getElementById('lockAdminBtn');
+      const typeEl = document.getElementById('post-type');
+      const titleEl = document.getElementById('post-title');
+      const coverImageEl = document.getElementById('cover-image');
+      const bodyEl = document.getElementById('post-body');
+      const summaryEl = document.getElementById('summary');
+      const params = new URLSearchParams(window.location.search);
+      const editId = params.get('edit');
+      const editType = params.get('type');
+
+      async function hashText(text) {
+        const bytes = new TextEncoder().encode(text);
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      function readPosts(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function savePosts(key, posts) {
+        localStorage.setItem(key, JSON.stringify(posts));
+      }
+
+      function readAdminHash() {
+        return localStorage.getItem(ADMIN_HASH_KEY) || '';
+      }
+
+      function setAdminUnlocked(isUnlocked) {
+        sessionStorage.setItem(ADMIN_SESSION_KEY, isUnlocked ? 'true' : 'false');
+      }
+
+      function isAdminUnlocked() {
+        return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+      }
+
+      function keyForType(type) {
+        return type === 'review' ? REVIEW_KEY : BLOG_KEY;
+      }
+
+      function findPost(type, id) {
+        const key = keyForType(type);
+        const posts = readPosts(key);
+        return posts.find(post => String(post.id) === String(id));
+      }
+
+      async function saveOrUpdatePasscode() {
+        const pass = adminPasscodeEl.value.trim();
+        if (!pass) {
+          adminStatusEl.textContent = 'Enter a passcode first.';
+          return;
+        }
+        const hashed = await hashText(pass);
+        localStorage.setItem(ADMIN_HASH_KEY, hashed);
+        setAdminUnlocked(true);
+        adminStatusEl.textContent = 'Passcode saved. Admin mode unlocked for this session.';
+        adminPasscodeEl.value = '';
+      }
+
+      async function unlockAdmin() {
+        const existingHash = readAdminHash();
+        if (!existingHash) {
+          adminStatusEl.textContent = 'No passcode set yet. Save one first.';
+          return;
+        }
+        const pass = adminPasscodeEl.value.trim();
+        if (!pass) {
+          adminStatusEl.textContent = 'Enter passcode to unlock.';
+          return;
+        }
+        const hashed = await hashText(pass);
+        if (hashed === existingHash) {
+          setAdminUnlocked(true);
+          adminStatusEl.textContent = 'Admin mode unlocked for this session.';
+        } else {
+          setAdminUnlocked(false);
+          adminStatusEl.textContent = 'Incorrect passcode.';
+        }
+        adminPasscodeEl.value = '';
+      }
+
+      function lockAdmin() {
+        setAdminUnlocked(false);
+        adminStatusEl.textContent = 'Admin mode locked.';
+      }
+
+      function loadEditMode() {
+        if (!editId || !editType) return;
+        const type = editType.toLowerCase();
+        if (type !== 'blog' && type !== 'review') return;
+        const post = findPost(type, editId);
+        if (!post) return;
+
+        typeEl.value = type === 'review' ? 'Review' : 'Blog';
+        typeEl.disabled = true;
+        titleEl.value = post.title || '';
+        coverImageEl.value = post.coverImage || '';
+        bodyEl.value = post.body || '';
+        summaryEl.value = post.summary || '';
+        statusEl.textContent = `Editing ${type} post. Saving will update it.`;
+      }
+
+      savePasscodeBtn.addEventListener('click', saveOrUpdatePasscode);
+      unlockAdminBtn.addEventListener('click', unlockAdmin);
+      lockAdminBtn.addEventListener('click', lockAdmin);
+      loadEditMode();
+
+      if (isAdminUnlocked()) {
+        adminStatusEl.textContent = 'Admin mode is currently unlocked.';
+      }
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+
+        const type = typeEl.value.toLowerCase();
+        const title = titleEl.value.trim();
+        const coverImage = coverImageEl.value.trim();
+        const body = bodyEl.value.trim();
+        const summary = summaryEl.value.trim();
+
+        if (!title || !body) {
+          statusEl.textContent = 'Please add at least a title and main content.';
+          return;
+        }
+
+        const post = {
+          id: editId ? Number(editId) : Date.now(),
+          title,
+          coverImage,
+          body,
+          summary,
+          createdAt: new Date().toISOString()
+        };
+
+        const key = type === 'review' ? REVIEW_KEY : BLOG_KEY;
+        const posts = readPosts(key);
+        if (editId) {
+          const index = posts.findIndex(item => String(item.id) === String(editId));
+          if (index >= 0) {
+            posts[index] = post;
+          } else {
+            posts.unshift(post);
+          }
+        } else {
+          posts.unshift(post);
+        }
+        savePosts(key, posts);
+
+        statusEl.textContent = `${editId ? 'Updated' : 'Saved'} to ${type} page. Redirecting...`;
+        setTimeout(() => {
+          window.location.href = type === 'review' ? 'reviews.html' : 'blog.html';
+        }, 600);
+      });
+    </script>
+  </body>
+</html>

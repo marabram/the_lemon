@@ -1,0 +1,9 @@
+{
+  "name": "local-starter-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simple locally hosted static site",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

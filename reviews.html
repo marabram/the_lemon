@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reviews | Local Starter Site</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-container">
+        <div class="logo-section">
+          <h1 class="site-logo"><a href="index.html">The Lemon</a></h1>
+        </div>
+        <nav class="main-nav" aria-label="Main navigation">
+          <a class="nav-link" href="index.html">Home</a>
+          <a class="nav-link" href="about.html">About Me</a>
+          <a class="nav-link" href="blog.html">Blog</a>
+          <a class="nav-link active" href="reviews.html" aria-current="page">Reviews</a>
+          <a class="nav-link" href="contact.html">Contact</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container editorial-page reviews-container">
+      <button
+        id="reviewAdminToggle"
+        type="button"
+        class="admin-lock-btn"
+        aria-label="Unlock admin controls"
+        title="Unlock admin controls"
+      >
+        <img
+          src="assets/photo_library/icons/lemon_lock_pick_icon.ico"
+          alt=""
+          class="admin-lock-icon"
+          aria-hidden="true"
+        />
+      </button>
+      <div class="reviews-topbar">
+        <h1>My Reviews</h1>
+        <a
+          href="https://www.google.com/maps/contrib/@39.1450498,-98.316209,4z/data=!3m1!4b1!4m4!8m3!1e1!3m1!1e1?entry=ttu&g_ep=EgoyMDI2MDIxMS4wIKXMDSoASAFQAw%3D%3D"
+          target="_blank"
+          rel="noopener"
+          class="reviews-sticky-link"
+        >
+          View Google Reviews
+        </a>
+      </div>
+      <p class="page-lead">
+        I review products and services that I have personally used or currently own.
+      </p>
+      <section class="page-meta" aria-label="Review highlights">
+        <p><strong>Scope:</strong> Real-world usage, pros, cons, and value</p>
+        <p><strong>Focus:</strong> Honest recommendations and practical insights</p>
+      </section>
+      <section class="reviews-section editorial-panel">
+        <h2>Recent Reviews</h2>
+        <p>Short takes on tools, gear, and services I actually spend time with.</p>
+        <ul class="review-list" id="reviewList">
+          <li class="review-item">
+            <h3>Camera Body (In Use)</h3>
+            <p>Strong low-light performance and reliable autofocus. Battery life is decent, but the menu system takes time to learn.</p>
+          </li>
+          <li class="review-item">
+            <h3>Editing Software (In Use)</h3>
+            <p>Great workflow speed and color controls. Subscription cost is high, but the time saved makes it worth it for frequent use.</p>
+          </li>
+          <li class="review-item">
+            <h3>Cloud Storage Service (In Use)</h3>
+            <p>Solid sync and backup reliability. Sharing is simple, though large uploads can stall on slower networks.</p>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      const REVIEW_KEY = 'local-site-review-posts';
+      const ADMIN_HASH_KEY = 'local-site-admin-hash';
+      const ADMIN_SESSION_KEY = 'local-site-admin-unlocked';
+      const reviewListEl = document.getElementById('reviewList');
+      const reviewAdminToggle = document.getElementById('reviewAdminToggle');
+
+      async function hashText(text) {
+        const bytes = new TextEncoder().encode(text);
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      function isAdminUnlocked() {
+        return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+      }
+
+      function updateAdminButtonLabel() {
+        const unlocked = isAdminUnlocked();
+        reviewAdminToggle.classList.toggle('is-unlocked', unlocked);
+        reviewAdminToggle.setAttribute('aria-label', unlocked ? 'Lock admin controls' : 'Unlock admin controls');
+        reviewAdminToggle.setAttribute('title', unlocked ? 'Lock admin controls' : 'Unlock admin controls');
+      }
+
+      async function handleAdminToggle() {
+        if (isAdminUnlocked()) {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, 'false');
+          updateAdminButtonLabel();
+          renderReviews();
+          return;
+        }
+
+        const hash = localStorage.getItem(ADMIN_HASH_KEY);
+        if (!hash) {
+          alert('Set admin passcode first on template.html');
+          return;
+        }
+        const entered = prompt('Enter admin passcode');
+        if (!entered) return;
+        const enteredHash = await hashText(entered);
+        if (enteredHash === hash) {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+          updateAdminButtonLabel();
+          renderReviews();
+        } else {
+          alert('Incorrect passcode');
+        }
+      }
+
+      function snippet(post) {
+        if (post.summary && post.summary.trim()) return post.summary.trim();
+        if (!post.body) return '';
+        return post.body.length > 180 ? `${post.body.slice(0, 180)}...` : post.body;
+      }
+
+      function readReviews() {
+        try {
+          const raw = localStorage.getItem(REVIEW_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function renderReviews() {
+        const reviews = readReviews();
+        if (!reviews.length) return;
+
+        reviewListEl.innerHTML = '';
+        reviews.forEach(review => {
+          const item = document.createElement('li');
+          item.className = 'review-item';
+
+          if (review.coverImage) {
+            const img = document.createElement('img');
+            img.className = 'review-thumb';
+            img.src = review.coverImage;
+            img.alt = review.title;
+            item.appendChild(img);
+          }
+
+          const heading = document.createElement('h3');
+          heading.textContent = review.title;
+          item.appendChild(heading);
+
+          const text = document.createElement('p');
+          text.textContent = snippet(review);
+          item.appendChild(text);
+
+          if (isAdminUnlocked()) {
+            const actions = document.createElement('div');
+            actions.className = 'post-admin-actions';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'post-admin-btn';
+            editBtn.textContent = 'Edit';
+            editBtn.addEventListener('click', () => {
+              window.location.href = `template.html?type=review&edit=${review.id}`;
+            });
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'post-admin-btn danger';
+            deleteBtn.textContent = 'Delete';
+            deleteBtn.addEventListener('click', () => {
+              if (!confirm(`Delete "${review.title}"?`)) return;
+              const updated = readReviews().filter(item => String(item.id) !== String(review.id));
+              localStorage.setItem(REVIEW_KEY, JSON.stringify(updated));
+              renderReviews();
+            });
+
+            actions.appendChild(editBtn);
+            actions.appendChild(deleteBtn);
+            item.appendChild(actions);
+          }
+
+          reviewListEl.appendChild(item);
+        });
+      }
+
+      reviewAdminToggle.addEventListener('click', handleAdminToggle);
+      updateAdminButtonLabel();
+      renderReviews();
+    </script>
+  </body>
+</html>

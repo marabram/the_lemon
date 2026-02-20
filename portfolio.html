@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Photo Portfolio | Local Starter Site</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="portfolio">
+    <header class="site-header">
+      <div class="header-container">
+        <div class="logo-section">
+          <h1 class="site-logo"><a href="index.html">The Lemon</a></h1>
+        </div>
+        <nav class="main-nav" aria-label="Main navigation">
+          <a class="nav-link" href="index.html">Home</a>
+          <a class="nav-link" href="about.html">About Me</a>
+          <a class="nav-link" href="blog.html">Blog</a>
+          <a class="nav-link" href="reviews.html">Reviews</a>
+          <a class="nav-link" href="contact.html">Contact</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="portfolio-container">
+      <h1>Portfolio</h1>
+      <div class="portfolio-bio">
+        <a href="https://www.instagram.com/ulemon_shutter/" target="_blank" rel="noopener" class="instagram-link">uLemon_Shutter</a>
+        <p>Photographer looking to capture the sweet and sour moments of humans. This is a personal project of mine I hope people will enjoy it.</p>
+      </div>
+      <div class="portfolio-grid" id="portfolioGrid">
+        <!-- random images will appear here -->
+      </div>
+    </main>
+
+    <script>
+      // fetch all photos and randomise order on each load
+      fetch('/api/photos')
+        .then(res => res.json())
+        .then(list => {
+          const grid = document.getElementById('portfolioGrid');
+          // shuffle using Fisher-Yates
+          for (let i = list.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [list[i], list[j]] = [list[j], list[i]];
+          }
+
+          let index = 0;
+
+          function randomClass() {
+            const classes = ['span2x2', 'span1x2', 'span2x1', ''];
+            return classes[Math.floor(Math.random() * classes.length)];
+          }
+
+          function addPhotos(n) {
+            for (let k = 0; k < n && index < list.length; k++, index++) {
+              const filename = list[index];
+              const a = document.createElement('a');
+              a.href = 'assets/photo_library/' + filename;
+              a.target = '_blank';
+              const img = document.createElement('img');
+              img.src = 'assets/photo_library/' + filename;
+              img.alt = `Portfolio Photo ${index + 1}`;
+              const cls = randomClass();
+              if (cls) a.classList.add(cls);
+              a.appendChild(img);
+              grid.appendChild(a);
+            }
+            // when we've consumed all, reshuffle and start over
+            if (index >= list.length) {
+              index = 0;
+              list.sort(() => Math.random() - 0.5);
+            }
+          }
+
+          // initial fill enough to cover viewport
+          addPhotos(20);
+
+          window.addEventListener('scroll', () => {
+            if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) {
+              addPhotos(12);
+            }
+          });
+        })
+        .catch(console.error);
+    </script>
+  </body>
+</html>

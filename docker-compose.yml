@@ -1,0 +1,11 @@
+services:
+  site:
+    build: .
+    container_name: local-site
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      ADMIN_USER: "${ADMIN_USER:-admin}"
+      ADMIN_PASS: "${ADMIN_PASS:?Set ADMIN_PASS in .env or shell}"
+    restart: unless-stopped
