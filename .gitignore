@@ -1,0 +1,7 @@
+# Ignore test photo assets (keep icon assets tracked)
+assets/photo_library/*
+!assets/photo_library/icons/
+!assets/photo_library/icons/**
+
+# Local git bundle backups
+backups/
